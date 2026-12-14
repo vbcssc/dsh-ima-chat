@@ -1,0 +1,40 @@
+# ============================================================================
+# dsh-ima-chat —— DSH bundle patch
+# ============================================================================
+# 插件挂载声明：DSH 启动时把本插件插进 profile 的配置树。
+#
+# 安装（本地开发，link 到源码目录）：
+#   dsh plugin --profile desktop add "link:D:\docker_and_big_models\开源仓库-分析区\dsh-ima-chat"
+# 然后在 ~/.dsh/profiles/desktop/package.json 的 dsh.profile.bundles 里
+# 加上 "dsh-ima-chat"，重启 DSH 生效。
+#
+# ⚠️ `name:` 必须与安装后的包名完全一致（这里是 dsh-ima-chat）。
+#
+# 首次使用前要在那个专用 Chrome 窗口里登录一次 ima 账号
+# （插件自动拉起的就是那个窗口；登录态存在专用配置目录里，之后不用再登）。
+#
+# 为什么走网页版而不是桌面客户端：客户端虽然也是 Chrome 内核，但远程调试被
+# 编译时禁掉了——带 --remote-debugging-port 启动会直接拒绝，端口不起。
+# ============================================================================
+
+- insert:
+    - id: dsh-ima-chat
+      name: dsh-ima-chat
+      config:
+        enabled: true
+        # 专用 CDP 端口。和千问（9333）、MiniMax（9335）、Qwen4-Max 平台（9336）、
+        # DeepSeek（9337）、Step（9338）错开。
+        cdpPort: 9339
+        # Chrome 主程序
+        chromeExe: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        # 专用配置目录。空串 = %LOCALAPPDATA%\dsh\chrome-profile-ima（按机器自动推导，
+        # 换电脑不用改；写死用户名会导致别的机器直接起不来）。
+        profileDir: ''
+        # 站点地址；每次提问都会导航到这里，等于开一个新对话
+        homeUrl: 'https://ima.qq.com/'
+        # 一次提问的等待上限（毫秒）
+        timeoutMs: 180000
+        # CDP 不通时是否自动拉起专用 Chrome
+        autoLaunch: true
+        # 用 --app=<homeUrl> 起成独立应用窗口（无地址栏、无标签页）
+        appMode: true

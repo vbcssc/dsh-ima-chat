@@ -1,0 +1,43 @@
+{
+  "name": "dsh-ima-chat",
+  "version": "0.1.0",
+  "description": "把腾讯 ima 网页版（ima.qq.com）接进 DeepSeek Harness：ima_chat 提问并拿回回答，ima_status 定位故障。files 走附件上传，实测读全文而不是摘要。基于 CDP 驱动一个专用 Chrome 配置目录，复用网页登录态，不需要 API Key。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "ima",
+    "ima.copilot",
+    "腾讯ima",
+    "chat",
+    "llm",
+    "cdp",
+    "web-automation"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./bridge": "./lib/bridge.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "tools",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "chat": "node tools/chat.mjs",
+    "test": "node --test tests/plugin.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT"
+}
