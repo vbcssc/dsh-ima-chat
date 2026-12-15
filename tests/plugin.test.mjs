@@ -32,6 +32,8 @@ test('resolveConfig 给出可用默认值', () => {
   assert.equal(c.timeoutMs, 180000)
   assert.equal(c.autoLaunch, true)
   assert.equal(c.appMode, true)
+  assert.equal(c.model, 'Hy4')
+  assert.equal(c.thinking, 'deep')
 })
 
 test('resolveConfig 接受覆盖，并拒绝无效数值', () => {
@@ -77,6 +79,9 @@ test('ima_chat 的 schema 声明 prompt / files / session / timeout_ms', () => {
   // ima 是同步问答，没有异步取结果的 wait / read
   assert.equal(props.wait, undefined)
   assert.equal(props.read, undefined)
+  assert.ok(props.model, '缺 model')
+  assert.ok(props.thinking, '缺 thinking')
+  assert.deepEqual(props.thinking.enum, ['deep', 'fast'])
 })
 
 test('参数描述写清 1 万字符上限与附件走全文', () => {
@@ -95,6 +100,25 @@ test('工具描述说明为什么走网页版而不是客户端', () => {
   const chat = ctx.registered.find((t) => t.name === 'ima_chat')
   assert.match(chat.description, /ima 网页版/)
   assert.match(chat.description, /1 万字符|9000/)
+})
+
+test('resolveConfig 只接受 deep / fast，其余回落到默认', () => {
+  assert.equal(resolveConfig({ thinking: 'fast' }).thinking, 'fast')
+  assert.equal(resolveConfig({ thinking: 'deep' }).thinking, 'deep')
+  assert.equal(resolveConfig({ thinking: 'slow' }).thinking, 'deep')
+  assert.equal(resolveConfig({ model: '  GLM-5.3-Flash  ' }).model, 'GLM-5.3-Flash')
+  // model 空串是「不动」，保留页面上当前选中的模型
+  assert.equal(resolveConfig({ model: '' }).model, '')
+  assert.equal(resolveConfig({}).model, 'Hy4')
+})
+
+test('参数描述写清默认模型与思考模式', () => {
+  const ctx = fakeCtx()
+  apply(ctx, {})
+  const chat = ctx.registered.find((t) => t.name === 'ima_chat')
+  const props = chat.parameters.properties
+  assert.match(props.model.description, /Hy4/)
+  assert.match(props.thinking.description, /深度|deep/)
 })
 
 test('checkFiles 校验绝对路径、存在性与目录', () => {

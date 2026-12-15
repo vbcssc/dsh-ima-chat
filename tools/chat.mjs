@@ -18,6 +18,8 @@ const HELP = `用法:
   --cdp <端口>           CDP 调试端口（默认 ${DEFAULT_PORT}）
   --exe <路径>           Chrome 主程序
   --site <url>           站点地址
+  --model <名字>         模型（默认 Hy4；可选 Hy4 flash / DeepSeek-V4.1-Flash / GLM-5.3-Flash）
+  --thinking <模式>      思考模式：deep（默认）/ fast
   --stdin-json           从 stdin 读 JSON 请求
   --json                 输出 JSON
   -h, --help             显示本帮助
@@ -30,6 +32,8 @@ const opts = {
   cdp: DEFAULT_PORT,
   exe: DEFAULT_CHROME,
   site: DEFAULT_HOME,
+  model: '',
+  thinking: '',
   stdinJson: false,
   json: false,
 }
@@ -43,6 +47,8 @@ for (let i = 0; i < argv.length; i++) {
     case '--timeout': opts.timeoutMs = Number(argv[++i]) || opts.timeoutMs; break
     case '--cdp': case '--cdp-port': opts.cdp = Number(argv[++i]) || DEFAULT_PORT; break
     case '--exe': opts.exe = argv[++i]; break
+    case '--model': opts.model = argv[++i] ?? ''; break
+    case '--thinking': opts.thinking = argv[++i] ?? ''; break
     case '--site': opts.site = argv[++i]; break
     case '--stdin-json': opts.stdinJson = true; break
     case '--json': opts.json = true; break
@@ -83,6 +89,8 @@ try {
     if (Number(j.cdpPort) > 0) opts.cdp = Number(j.cdpPort)
     if (typeof j.chromeExe === 'string' && j.chromeExe) opts.exe = j.chromeExe
     if (typeof j.homeUrl === 'string' && j.homeUrl) opts.site = j.homeUrl
+    if (typeof j.model === 'string') opts.model = j.model
+    if (typeof j.thinking === 'string') opts.thinking = j.thinking
     if (j.session !== undefined) opts.session = String(j.session)
   }
 
@@ -95,6 +103,8 @@ try {
       prompt: opts.prompt,
       files: opts.files,
       timeoutMs: opts.timeoutMs,
+      model: opts.model || bridge.model,
+      thinking: opts.thinking || bridge.thinking,
     })
     out({
       ok: true,
@@ -104,6 +114,8 @@ try {
       files: r.files,
       attached: r.attached,
       promptChars: r.promptChars,
+      model: r.model,
+      thinking: r.thinking,
       sessionId: r.sessionId,
     })
   }

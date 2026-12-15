@@ -38,3 +38,9 @@
         autoLaunch: true
         # 用 --app=<homeUrl> 起成独立应用窗口（无地址栏、无标签页）
         appMode: true
+        # 每次发送前摆正的模型。可选：Hy4 / Hy4 flash / DeepSeek-V4.1-Flash / GLM-5.3-Flash。
+        # 空串 = 不动，保留页面上当前选中的那个。
+        model: 'Hy4'
+        # 思考模式：deep（深度思考，默认）/ fast（快速）。
+        # 深度模式会先想再答，读代码、做分析更准，但单次问答会慢到 30 秒以上。
+        thinking: 'deep'

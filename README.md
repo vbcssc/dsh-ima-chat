@@ -29,12 +29,29 @@ DevTools remote debugging is disallowed by the system admin.
 
 注入上限的实测：插入 1 万字符正常，1.5 万、2 万、3 万、6 万全部失败——不是截断到某个值，是编辑器里**一个字符都留不下**。所以插件在 9000 字符处本地拦截，报错里直接让你改用 `files`。
 
+## 模型与思考模式
+
+输入框底部那颗「Hy4 深度」按钮会展开一个面板，里面有三样东西：联网搜索开关、思考模式（快速 / 深度）、模型列表（Hy4 flash / Hy4 / DeepSeek-V4.1-Flash / GLM-5.3-Flash）。
+
+插件每次发送前都会把模型和思考模式摆到配置要求的值：
+
+| 配置 | 默认 | 说明 |
+|---|---|---|
+| `model` | `Hy4` | 空串 = 不动，保留页面上当前选择 |
+| `thinking` | `deep` | `deep` = 深度思考，`fast` = 快速 |
+
+调用时也可以用 `model` / `thinking` 参数临时覆盖。模型名写错会直接报错并列出可选值，不会静默用别的模型。
+
+**深度模式的代价**：单次问答从几秒变成三十多秒。要等思考过程跑完、正文写完，还要等它把发送按钮从「停止」换回「发送」——只看文本稳定会误判成完成，把思考过程当答案返回。插件用发送按钮的状态判断是否还在生成。
+
 ## 实测（2026-12-14）
 
 | 项 | 结果 |
 |---|---|
 | 上传 17KB `.md` | **读全文**，中途和末尾两个标记模型都答对了 |
-| 耗时 | 17KB 文档约 20 秒（含附件解析） |
+| 耗时 | 17KB 文档约 20 秒（含附件解析）；深度模式下简单问答约 35 秒 |
+| 模型 | `Hy4`（默认）/ `Hy4 flash` / `DeepSeek-V4.1-Flash` / `GLM-5.3-Flash` |
+| 思考模式 | `deep`（默认，先想再答，答案前有一段思考过程）/ `fast` |
 | 单条 prompt 上限 | 约 1 万字符（实测 1 万通过、1.5 万起整段丢弃） |
 | 附件格式 | PDF/Word/Excel/PPT/MD/TXT/CSV/图片/音视频/XMind/EPUB |
 
@@ -78,7 +95,9 @@ ima_chat({
 - `prompt`：上限 9000 字符。长材料用 `files`，不要贴进来。
 - `files`：绝对路径。走附件上传，模型读全文。
 - `session`：接着某个已有会话问。不传就新开一个。
-- `timeout_ms`：默认 180000。
+- `model`：用哪个模型。默认 `Hy4`。
+- `thinking`：`deep`（默认）/ `fast`。
+- `timeout_ms`：默认 180000。深度模式建议给 300000。
 
 返回 `text`（正文）、`session_id`、`seconds`、`attached`（实际挂上的附件数）、`prompt_chars`。
 
@@ -123,6 +142,8 @@ ima_chat({
 
 **6. 附件要等解析完再发送**。刚挂上时卡片显示「解析中」，这时发送模型会读到空附件。`waitAttachments()` 等到文件名都出现且「解析中」消失才返回。
 
+**7. 深度模式下思考过程会被当成答案**。思考内容在 `_blockThinking_` 里，正文还没出现时如果退回读整个回答容器，拿到的就是思考文本；另外正文写完到结束还有几秒，只按「文本稳定 2.5 秒」判断会提前返回。现在 `readAnswer()` 只读非思考块的 `_markdown_`，`waitAnswer()` 还要等发送按钮从停止图标换回 `icon-send`。
+
 ## 选择器
 
 | 目标 | 选择器 | 稳定性 |
@@ -134,6 +155,9 @@ ima_chat({
 | 附件按钮 | `div[class*="_fileUploadWrap_"]` | 低（哈希） |
 | 附件菜单项 | `li.t-menu__item` 里文字是「本地文件」 | 中（TDesign 通用类名） |
 | 新对话 | `div[class*="_newChatWrap_"]` | 低（哈希） |
+| 模型/思考面板入口 | `div[class*="_currentChoiceWrap_"]` | 中（哈希） |
+| 模型选项 | `div[class*="_modelOption_"]`，选中项带 `_selected_` | 中（哈希） |
+| 思考模式 | `div[class*="_thinkModeBtn_"]`，选中项带 `_active_` | 中（哈希） |
 | 会话 id | URL 里的 `/chat/<32 位 hex>` | 高 |
 
 ## 测试
@@ -142,4 +166,4 @@ ima_chat({
 node --test tests/plugin.test.mjs
 ```
 
-14 项离线测试：元信息、配置默认值与覆盖、工具注册、schema 参数、参数描述里的上限、`checkFiles` 校验、超长 prompt 拦截、`currentSessionId` 解析、profile 目录推导。
+16 项离线测试：元信息、配置默认值与覆盖、工具注册、schema 参数、参数描述里的上限、`checkFiles` 校验、超长 prompt 拦截、`currentSessionId` 解析、profile 目录推导。
